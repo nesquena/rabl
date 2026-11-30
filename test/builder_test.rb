@@ -91,17 +91,21 @@ context "Rabl::Builder" do
       end
 
       asserts "that replacing empty strings leaves the node's hash as it was" do
-        Rabl.configuration.replace_empty_string_values_with_nil_values = true
-        result = topic.to_hash(User.new)
-        Rabl.configuration.replace_empty_string_values_with_nil_values = false
-        [result, settings]
+        begin
+          Rabl.configuration.replace_empty_string_values_with_nil_values = true
+          [topic.to_hash(User.new), settings]
+        ensure
+          Rabl.configuration.replace_empty_string_values_with_nil_values = false
+        end
       end.equals [{ :settings => { :note => nil, :missing => nil, :kept => 'x' } }, { :note => '', :missing => nil, :kept => 'x' }]
 
       asserts "that replacing nil values leaves the node's hash as it was" do
-        Rabl.configuration.replace_nil_values_with_empty_strings = true
-        result = topic.to_hash(User.new)
-        Rabl.configuration.replace_nil_values_with_empty_strings = false
-        [result, settings]
+        begin
+          Rabl.configuration.replace_nil_values_with_empty_strings = true
+          [topic.to_hash(User.new), settings]
+        ensure
+          Rabl.configuration.replace_nil_values_with_empty_strings = false
+        end
       end.equals [{ :settings => { :note => '', :missing => '', :kept => 'x' } }, { :note => '', :missing => nil, :kept => 'x' }]
     end
 
@@ -110,12 +114,14 @@ context "Rabl::Builder" do
       hash = { :a => 1, :b => 'b', :c => { :d => 2, :e => { :f => 'f' } } }
       builder = Rabl::Builder.new(nil)
       builder.send(:deep_replace_empty_string_values, hash)
-      GC.disable
-      before = GC.stat(:total_allocated_objects)
-      100.times { builder.send(:deep_replace_empty_string_values, hash) }
-      allocated = GC.stat(:total_allocated_objects) - before
-      GC.enable
-      allocated < 100
+      begin
+        GC.disable
+        before = GC.stat(:total_allocated_objects)
+        100.times { builder.send(:deep_replace_empty_string_values, hash) }
+        GC.stat(:total_allocated_objects) - before < 100
+      ensure
+        GC.enable
+      end
     end.equals true
 
     context "when nil values are excluded" do
