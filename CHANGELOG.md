@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## 0.19.2 (Dec 2, 2026)
 
 ### Other changes
 
