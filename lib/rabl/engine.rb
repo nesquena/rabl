@@ -6,21 +6,6 @@ module Rabl
     include Partials
     include Helpers::Escaper
 
-    # Shared by attributes declared without options; read-only
-    EMPTY_OPTIONS = {}.freeze
-    private_constant :EMPTY_OPTIONS
-
-    # The template's settings, a list per kind (Builder::SETTING_TYPES). A kind's list is created
-    # when it is first read or added to, so a template uses only the lists it needs (Builder checks
-    # has_key?, so rabl creates none it doesn't fill), while code outside rabl that reads or appends
-    # to @_settings[:extends] and the like still gets a list. Other keys behave as in a Hash.
-    class Settings < Hash
-      def default(key = nil)
-        Builder::SETTING_TYPES.key?(key) ? (self[key] = []) : super
-      end
-    end
-    private_constant :Settings
-
     # List of supported rendering formats
     FORMATS = [:json, :xml, :plist, :bson, :msgpack]
     SAFE_FORMATS = FORMATS + [:mpac, :dumpable, :hash]
@@ -87,7 +72,7 @@ module Rabl
     # Rabl::Engine.new("...source...", { :format => "xml", :root => true, :view_path => "/path/to/views" })
     def initialize(source, options = {})
       @_source        = source
-      @_settings      = Settings.new
+      @_settings      = Builder::Settings.new
       @_options       = options
 
       @_view_path     = options[:view_path]
@@ -389,7 +374,7 @@ module Rabl
       else # array of attributes i.e :foo, :bar, :baz
         warn_if_rendering(:attribute)
 
-        options = args.last.is_a?(Hash) && args.last.extractable_options? ? args.pop : EMPTY_OPTIONS
+        options = args.last.is_a?(Hash) && args.last.extractable_options? ? args.pop : Builder::EMPTY_OPTIONS
         args.each do |name|
           add_setting(:attributes, { :name => name, :options => options })
         end
@@ -638,6 +623,7 @@ module Rabl
         Builder::SETTING_TYPES.each_key { |type| @_settings.delete(type) }
       end
 
+      # ||= for a plain Hash, as in an engine loaded from an earlier version's Marshal dump
       def add_setting(type, setting)
         (@_settings[type] ||= []) << setting
       end

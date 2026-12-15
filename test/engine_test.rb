@@ -86,6 +86,18 @@ context "Rabl::Engine" do
       [settings[:custom], settings[:other]]
     end.equals([:kept, nil])
 
+    asserts "that a template's constants resolve to the app's, not rabl's internal ones" do
+      Object.const_set(:Settings, Module.new { def self.api; 'v2'; end })
+      Object.const_set(:EMPTY_OPTIONS, :app)
+      begin
+        engine = Rabl::Engine.new("object @user\nnode(:api) { Settings.api }\nnode(:empty) { EMPTY_OPTIONS }", :format => 'hash')
+        engine.apply(nil, :object => User.new(:name => 'leo')).render
+      ensure
+        Object.send(:remove_const, :Settings)
+        Object.send(:remove_const, :EMPTY_OPTIONS)
+      end
+    end.equals(:api => 'v2', :empty => :app)
+
     asserts "that an engine can be marshalled before and after apply" do
       engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
       before = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
