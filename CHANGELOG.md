@@ -4,7 +4,7 @@
 
 ### Changes that can affect existing apps
 
-* Code outside rabl that reads `Rabl::Engine`'s internal `@_settings` may find a kind of setting (`attributes`, `node`, `child`, `glue`, `extends`) that the template doesn't declare missing until it is first read: `@_settings[:child]` still returns an empty list, but `fetch`, `key?`, `keys` and `each` see only the kinds declared or read so far. An attribute declared without options now holds a shared, frozen options hash, so copy a setting's `:options` before changing it (@dpep)
+* Code outside rabl that reads `Rabl::Engine`'s internal `@_settings` may find a kind of setting (`attributes`, `node`, `child`, `glue`, `extends`) that the template doesn't declare missing until it is first read: `@_settings[:child]` still returns an empty list, but `fetch`, `key?`, `keys` and `each` see only the kinds declared or read so far. `@_settings` is now a subclass of `Hash` (`is_a?(Hash)` is still true; `instance_of?(Hash)` is false). An attribute declared without options now holds a shared, frozen options hash, so copy a setting's `:options` before changing it (@dpep)
 
 ### Other changes
 
