@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Unreleased
+
+### Other changes
+
+* An engine allocates the list for a kind of setting (`attributes`, `node`, `child`, `glue`, `extends`) when the template first declares one, rather than all five each time it is applied, and `attribute` calls without options share one frozen empty hash instead of each getting a new one. Measured outside Rails on 2,000 objects, each rendered on its own to JSON, Ruby 3.3, YJIT off: a flat template (three `attributes`) allocated 3.7% fewer objects with `cache_sources` off and 7.5% fewer with it on; a template with `attributes`, a `node`, and a `child` that uses `extends` allocated 6.0% and 8.0% fewer; a template of nested `child` blocks allocated 6.7% and 8.2% fewer, with about 5% fewer garbage collections. CPU time did not change beyond the noise. The output is unchanged.
+
 ## 0.19.2 (Dec 2, 2026)
 
 ### Other changes

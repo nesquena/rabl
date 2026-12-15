@@ -60,6 +60,20 @@ context "Rabl::Engine" do
       end
       template.render(obj)
     end.equals "{\"foo\":\"bar-baz\"}"
+
+    asserts "that settings from an earlier apply don't carry over" do
+      user = User.new(:name => 'leo')
+      engine = Rabl::Engine.new("object @user\nattribute :name\nnode(:kind) { 'a' }", :format => 'hash')
+      engine.apply(nil, :object => user)
+      engine.source = "object @user\nnode(:kind) { 'b' }"
+      engine.apply(nil, :object => user).render
+    end.equals(:kind => 'b')
+
+    asserts "that attributes declared without options don't share options with later ones" do
+      user = User.new(:name => 'leo')
+      engine = Rabl::Engine.new("object @user\nattribute :name\nattribute :name => :alias, :if => lambda { |u| false }", :format => 'hash')
+      engine.apply(nil, :object => user).render
+    end.equals(:name => 'leo')
   end
 
   context "#request_format" do

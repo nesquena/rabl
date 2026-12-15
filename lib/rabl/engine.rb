@@ -6,6 +6,10 @@ module Rabl
     include Partials
     include Helpers::Escaper
 
+    # Shared by attributes declared without options; read-only
+    EMPTY_OPTIONS = {}.freeze
+    private_constant :EMPTY_OPTIONS
+
     # List of supported rendering formats
     FORMATS = [:json, :xml, :plist, :bson, :msgpack]
     SAFE_FORMATS = FORMATS + [:mpac, :dumpable, :hash]
@@ -374,9 +378,9 @@ module Rabl
       else # array of attributes i.e :foo, :bar, :baz
         warn_if_rendering(:attribute)
 
-        options = args.extract_options!
+        options = args.last.is_a?(Hash) && args.last.extractable_options? ? args.pop : EMPTY_OPTIONS
         args.each do |name|
-          @_settings[:attributes] << { :name => name, :options => options }
+          add_setting(:attributes, { :name => name, :options => options })
         end
       end
     end
@@ -392,7 +396,7 @@ module Rabl
         name, options = nil, name # node(:if => lambda { ... }) { ... } has conditions but no name
       end
 
-      @_settings[:node] << { :name => name, :options => options, :block => block }
+      add_setting(:node, { :name => name, :options => options, :block => block })
     end
     alias_method :code, :node
 
@@ -404,7 +408,7 @@ module Rabl
 
       data, options = split_folded_options(data, options, [:if, :unless, :root, :object_root])
 
-      @_settings[:child] << { :data => data, :options => options, :block => block }
+      add_setting(:child, { :data => data, :options => options, :block => block })
     end
 
     # Glues data from a child node to the json_output
@@ -414,7 +418,7 @@ module Rabl
 
       data, options = split_folded_options(data, options, [:if, :unless])
 
-      @_settings[:glue] << { :data => data, :options => options, :block => block }
+      add_setting(:glue, { :data => data, :options => options, :block => block })
     end
 
     # Extends an existing rabl template with additional attributes in the block
@@ -424,7 +428,7 @@ module Rabl
 
       options.reverse_merge!({ :view_path => options[:view_path] || view_path })
 
-      @_settings[:extends] << { :file => file, :options => options, :block => block }
+      add_setting(:extends, { :file => file, :options => options, :block => block })
     end
 
     # Includes a helper module with a RABL template
@@ -618,12 +622,14 @@ module Rabl
         vars.each { |name| instance_variable_set(name, object.instance_variable_get(name)) }
       end
 
+      # A setting's list is created by the first call that adds to it, so a template
+      # uses only the lists it needs; Builder skips the settings that are absent.
       def reset_settings!
-        @_settings[:attributes]  = []
-        @_settings[:node]        = []
-        @_settings[:child]       = []
-        @_settings[:glue]        = []
-        @_settings[:extends]     = []
+        @_settings.clear
+      end
+
+      def add_setting(type, setting)
+        (@_settings[type] ||= []) << setting
       end
 
       # Resets the options parsed from a rabl template.
