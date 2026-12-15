@@ -6,6 +6,10 @@
 
 * Code outside rabl that reads `Rabl::Engine`'s internal `@_settings` now finds only the kinds of setting (`attributes`, `node`, `child`, `glue`, `extends`) that the template declares, in the order it declares them, rather than all five. Reading a kind with `[]` (or `dig` or `values_at`) still returns an empty list, and adds that list to the hash. Every other view sees only the kinds declared or read so far: `fetch`, `key?`, `keys`, `each`, `size` and `==`, a plain-Hash copy such as `to_h`, `slice` or `select` (which reads a missing kind as `nil`), and a frozen copy or a frozen `@_settings` (which raises on reading one). Read a kind with `@_settings[kind]`, not while iterating the hash. `@_settings` is now a subclass of `Hash` (`is_a?(Hash)` is still true; `instance_of?(Hash)` is false), so a Marshal or YAML dump of an engine names that class: an earlier rabl can't load it, and an engine loaded from an earlier version's dump reads a kind its template doesn't declare as `nil`. An attribute declared without options now holds a shared, frozen options hash, so copy a setting's `:options` before changing it (@dpep)
 
+### Fixes
+
+* Fix rendering in an app that defines a top-level `SETTING_TYPES` constant before loading rabl: rabl then skipped defining its own, and every template raised `TypeError` (@nesquena)
+
 ### Other changes
 
 * An engine allocates the list for a kind of setting (`attributes`, `node`, `child`, `glue`, `extends`) when the template first declares one, rather than all five each time it is applied, and `attribute` calls without options share one frozen empty hash instead of each getting a new one. Measured outside Rails on 2,000 objects, each rendered on its own to JSON, Ruby 3.3, YJIT off: a flat template (three `attributes`) allocated 3.7% fewer objects with `cache_sources` off and 7.5% fewer with it on; a template with `attributes`, a `node`, and a `child` that uses `extends` allocated 6.0% and 8.1% fewer; a template of nested `child` blocks allocated 6.6% and 8.3% fewer, with up to about 5% fewer garbage collections. CPU time did not change beyond the noise. The output is unchanged (@dpep)
