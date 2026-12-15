@@ -77,6 +77,22 @@ context "Rabl::Engine" do
       settings[:node] << { :name => :kind, :options => {}, :block => lambda { |u| 'a' } }
       [read, engine.render]
     end.equals([[[], [], []], { :name => 'leo', :kind => 'a' }])
+
+    asserts "that other keys in the settings behave as in a Hash and outlast apply" do
+      engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
+      settings = engine.instance_variable_get(:@_settings)
+      settings[:custom] = :kept
+      engine.apply(nil, :object => User.new(:name => 'leo'))
+      [settings[:custom], settings[:other]]
+    end.equals([:kept, nil])
+
+    asserts "that an engine can be marshalled before and after apply" do
+      engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
+      before = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
+      engine.apply(nil, :object => User.new(:name => 'leo'))
+      after = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
+      [before, after[:attributes].map { |a| a[:name] }]
+    end.equals([{}, [:name]])
   end
 
   context "#request_format" do
