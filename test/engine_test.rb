@@ -69,12 +69,14 @@ context "Rabl::Engine" do
       engine.apply(nil, :object => user).render
     end.equals(:kind => 'b')
 
-    asserts "that a kind of setting the template doesn't declare reads as an empty list" do
+    asserts "that a kind of setting the template doesn't declare reads as an empty list and takes additions" do
       engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
       engine.apply(nil, :object => User.new(:name => 'leo'))
       settings = engine.instance_variable_get(:@_settings)
-      [settings[:attributes].size, settings[:node], settings[:child], settings[:glue], settings[:extends]]
-    end.equals([1, [], [], [], []])
+      read = [settings[:child], settings[:glue], settings[:extends]]
+      settings[:node] << { :name => :kind, :options => {}, :block => lambda { |u| 'a' } }
+      [read, engine.render]
+    end.equals([[[], [], []], { :name => 'leo', :kind => 'a' }])
   end
 
   context "#request_format" do

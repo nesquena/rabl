@@ -6,11 +6,11 @@ module Rabl
     include Partials
     include Helpers::Escaper
 
-    # Shared by attributes declared without options, and by the kinds of setting a template
-    # doesn't declare; read-only
+    # Shared by attributes declared without options; read-only
     EMPTY_OPTIONS = {}.freeze
-    EMPTY_SETTINGS = [].freeze
-    private_constant :EMPTY_OPTIONS, :EMPTY_SETTINGS
+    # Gives a kind of setting its list when it is first read or added to
+    NEW_SETTING_LIST = proc { |settings, type| settings[type] = [] }
+    private_constant :EMPTY_OPTIONS, :NEW_SETTING_LIST
 
     # List of supported rendering formats
     FORMATS = [:json, :xml, :plist, :bson, :msgpack]
@@ -78,7 +78,7 @@ module Rabl
     # Rabl::Engine.new("...source...", { :format => "xml", :root => true, :view_path => "/path/to/views" })
     def initialize(source, options = {})
       @_source        = source
-      @_settings      = Hash.new(EMPTY_SETTINGS)
+      @_settings      = Hash.new(&NEW_SETTING_LIST)
       @_options       = options
 
       @_view_path     = options[:view_path]
@@ -624,16 +624,15 @@ module Rabl
         vars.each { |name| instance_variable_set(name, object.instance_variable_get(name)) }
       end
 
-      # A setting's list is created by the first call that adds to it, so a template
-      # uses only the lists it needs; Builder skips the settings that are absent. A kind the
-      # template doesn't declare still reads as an empty list, for code outside rabl that
-      # reads @_settings (e.g. @_settings[:extends] before a render).
+      # A setting's list is created when it is first read or added to, so a template uses
+      # only the lists it needs (Builder checks has_key?, so it creates none), while code
+      # outside rabl that reads or appends to @_settings[:extends] and the like still gets a list.
       def reset_settings!
         @_settings.clear
       end
 
       def add_setting(type, setting)
-        @_settings.fetch(type) { @_settings[type] = [] } << setting
+        @_settings[type] << setting
       end
 
       # Resets the options parsed from a rabl template.
