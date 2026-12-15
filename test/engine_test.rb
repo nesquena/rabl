@@ -98,6 +98,14 @@ context "Rabl::Engine" do
       end
     end.equals(:api => 'v2', :empty => :app)
 
+    asserts "that rabl loads and renders alongside an app's own Settings, EMPTY_OPTIONS and SETTING_TYPES, defined before or after rabl" do
+      app = "module Settings; def self.api; 'v2'; end; end; EMPTY_OPTIONS = :app; SETTING_TYPES = :app"
+      ["#{app}; require 'rabl'", "require 'rabl'; #{app}"].map do |code|
+        script = "#{code}; Item = Struct.new(:name); print Rabl::Engine.new(%(object @item\\nattribute :name\\nnode(:api) { Settings.api }), :format => 'json').apply(nil, :object => Item.new('a')).render"
+        IO.popen([RbConfig.ruby, '-I', File.expand_path('../../lib', __FILE__), '-e', script, { :err => [:child, :out] }], &:read)
+      end
+    end.equals ['{"item":{"name":"a","api":"v2"}}', '{"item":{"name":"a","api":"v2"}}']
+
     asserts "that an engine can be marshalled before and after apply" do
       engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
       before = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
