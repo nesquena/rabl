@@ -6,9 +6,11 @@ module Rabl
     include Partials
     include Helpers::Escaper
 
-    # Shared by attributes declared without options; read-only
+    # Shared by attributes declared without options, and by the kinds of setting a template
+    # doesn't declare; read-only
     EMPTY_OPTIONS = {}.freeze
-    private_constant :EMPTY_OPTIONS
+    EMPTY_SETTINGS = [].freeze
+    private_constant :EMPTY_OPTIONS, :EMPTY_SETTINGS
 
     # List of supported rendering formats
     FORMATS = [:json, :xml, :plist, :bson, :msgpack]
@@ -76,7 +78,7 @@ module Rabl
     # Rabl::Engine.new("...source...", { :format => "xml", :root => true, :view_path => "/path/to/views" })
     def initialize(source, options = {})
       @_source        = source
-      @_settings      = {}
+      @_settings      = Hash.new(EMPTY_SETTINGS)
       @_options       = options
 
       @_view_path     = options[:view_path]
@@ -623,13 +625,15 @@ module Rabl
       end
 
       # A setting's list is created by the first call that adds to it, so a template
-      # uses only the lists it needs; Builder skips the settings that are absent.
+      # uses only the lists it needs; Builder skips the settings that are absent. A kind the
+      # template doesn't declare still reads as an empty list, for code outside rabl that
+      # reads @_settings (e.g. @_settings[:extends] before a render).
       def reset_settings!
         @_settings.clear
       end
 
       def add_setting(type, setting)
-        (@_settings[type] ||= []) << setting
+        @_settings.fetch(type) { @_settings[type] = [] } << setting
       end
 
       # Resets the options parsed from a rabl template.

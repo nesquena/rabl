@@ -69,11 +69,12 @@ context "Rabl::Engine" do
       engine.apply(nil, :object => user).render
     end.equals(:kind => 'b')
 
-    asserts "that attributes declared without options don't share options with later ones" do
-      user = User.new(:name => 'leo')
-      engine = Rabl::Engine.new("object @user\nattribute :name\nattribute :name => :alias, :if => lambda { |u| false }", :format => 'hash')
-      engine.apply(nil, :object => user).render
-    end.equals(:name => 'leo')
+    asserts "that a kind of setting the template doesn't declare reads as an empty list" do
+      engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
+      engine.apply(nil, :object => User.new(:name => 'leo'))
+      settings = engine.instance_variable_get(:@_settings)
+      [settings[:attributes].size, settings[:node], settings[:child], settings[:glue], settings[:extends]]
+    end.equals([1, [], [], [], []])
   end
 
   context "#request_format" do
@@ -789,6 +790,13 @@ context "Rabl::Engine" do
           node(:foo) { glue(:city); 1 }
         }, :glue)
       end.equals { [rabl("object @user\nnode(:foo) { 1 }").render(node_scope), 1] }
+
+      asserts "that attribute inside a node of a collection that declares none adds it for the later items" do
+        render_capturing_warnings(%{
+          collection @users
+          node(:n) { |u| attribute :name; 1 }
+        }, :attribute)
+      end.equals ["[{\"user\":{\"n\":1}},{\"user\":{\"name\":\"b\",\"n\":1}}]", 2]
 
       asserts "that node inside a node warns and renders as before" do
         render_capturing_warnings(%{
