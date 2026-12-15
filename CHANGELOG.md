@@ -4,7 +4,7 @@
 
 ### Changes that can affect existing apps
 
-* Code outside rabl that reads `Rabl::Engine`'s internal `@_settings` may find a kind of setting (`attributes`, `node`, `child`, `glue`, `extends`) that the template doesn't declare missing until it is first read: `@_settings[:child]` still returns an empty list, but `fetch`, `key?`, `keys` and `each` see only the kinds declared or read so far. `@_settings` is now a subclass of `Hash` (`is_a?(Hash)` is still true; `instance_of?(Hash)` is false). An attribute declared without options now holds a shared, frozen options hash, so copy a setting's `:options` before changing it (@dpep)
+* Code outside rabl that reads `Rabl::Engine`'s internal `@_settings` now finds only the kinds of setting (`attributes`, `node`, `child`, `glue`, `extends`) that the template declares, in the order it declares them, rather than all five. Reading a kind with `[]` (or `dig` or `values_at`) still returns an empty list, and adds that list to the hash. Every other view sees only the kinds declared or read so far: `fetch`, `key?`, `keys`, `each`, `size` and `==`, a plain-Hash copy such as `to_h`, `slice` or `select` (which reads a missing kind as `nil`), and a frozen copy (which raises on reading one). Read a kind with `@_settings[kind]`, not while iterating the hash. `@_settings` is now a subclass of `Hash` (`is_a?(Hash)` is still true; `instance_of?(Hash)` is false). An attribute declared without options now holds a shared, frozen options hash, so copy a setting's `:options` before changing it (@dpep)
 
 ### Other changes
 
