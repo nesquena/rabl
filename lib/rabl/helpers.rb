@@ -141,12 +141,10 @@ module Rabl
     def object_to_engine(object, options = {}, &block)
       return if object.nil?
 
-      options.reverse_merge!({
-        :format     => "hash",
-        :view_path  => view_path,
-        :nested     => true,
-        :root       => (options[:root] || false)
-      })
+      options[:format]    = "hash"    unless options.key?(:format)
+      options[:view_path] = view_path unless options.key?(:view_path)
+      options[:nested]    = true      unless options.key?(:nested)
+      options[:root]      = false     unless options.key?(:root)
       options[:parent_engine] = rabl_template_engine
       # a nested template renders as a hash, but looks its templates up in the format being rendered
       options[:source_format] ||= manual_source_format if respond_to?(:manual_source_format, true)
