@@ -106,6 +106,12 @@ context "Rabl::Engine" do
       end
     end.equals ['{"item":{"name":"a","api":"v2"}}', '{"item":{"name":"a","api":"v2"}}']
 
+    asserts "that an engine whose settings are a plain Hash, as when loaded from an earlier version's dump, renders" do
+      engine = Rabl::Engine.new("object @user\nattribute :name\nnode(:kind) { 'a' }", :format => 'hash')
+      engine.instance_variable_set(:@_settings, {})
+      engine.apply(nil, :object => User.new(:name => 'leo')).render
+    end.equals(:name => 'leo', :kind => 'a')
+
     asserts "that an engine can be marshalled before and after apply" do
       engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
       before = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
