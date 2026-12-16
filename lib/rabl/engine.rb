@@ -623,9 +623,10 @@ module Rabl
         Builder::SETTING_TYPES.each_key { |type| @_settings.delete(type) }
       end
 
-      # ||= for a plain Hash, as in an engine loaded from an earlier version's Marshal dump
+      # fetch, not [], so Settings#default (which allocates its argument list) isn't called, and a
+      # plain Hash works too, as in an engine loaded from an earlier version's Marshal dump
       def add_setting(type, setting)
-        (@_settings[type] ||= []) << setting
+        (@_settings.fetch(type) { @_settings[type] = [] }) << setting
       end
 
       # Resets the options parsed from a rabl template.
