@@ -614,8 +614,9 @@ module Rabl
       end
 
       def copy_instance_variables_from(object, exclude = []) #:nodoc:
-        vars = object.instance_variables - exclude
-        vars.each { |name| instance_variable_set(name, object.instance_variable_get(name)) }
+        object.instance_variables.each do |name|
+          instance_variable_set(name, object.instance_variable_get(name)) unless exclude.include?(name)
+        end
       end
 
       # Drops each kind's list (Settings creates it again when needed); other keys are kept
@@ -662,7 +663,7 @@ module Rabl
         @_context_scope = context_scope
         @_locals        = locals || {}
 
-        copy_instance_variables_from(context_scope, [:@assigns, :@helpers])
+        copy_instance_variables_from(context_scope, Builder::UNCOPIED_CONTEXT_VARIABLES)
 
         @_options[:format] ||= request_format
 
@@ -673,7 +674,8 @@ module Rabl
       end
 
       def set_locals(locals)
-        locals.merge!(locals.delete(:locals) || {})
+        nested = locals.delete(:locals)
+        locals.merge!(nested) if nested
         locals.each { |key, value| instance_variable_set(:"@#{key}", value) }
       end
 
