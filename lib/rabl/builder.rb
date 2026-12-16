@@ -26,8 +26,8 @@ module Rabl
     # has_key?, so rabl creates none it doesn't fill), while code outside rabl that reads or appends
     # to @_settings[:extends] and the like still gets a list. Other keys behave as in a Hash.
     class Settings < Hash
-      def default(key = nil)
-        SETTING_TYPES.key?(key) ? (self[key] = []) : super
+      def default(*key)
+        key.size == 1 && SETTING_TYPES.key?(key[0]) ? (self[key[0]] = []) : super
       end
     end
 

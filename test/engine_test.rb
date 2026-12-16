@@ -86,6 +86,12 @@ context "Rabl::Engine" do
       [settings[:custom], settings[:other]]
     end.equals([:kept, nil])
 
+    asserts "that the settings' default without a key behaves as in a Hash" do
+      settings = Rabl::Engine.new("object @user", :format => 'hash').instance_variable_get(:@_settings)
+      settings.default_proc = lambda { |hash, key| hash[key] = :made }
+      [settings.default, settings.key?(nil)]
+    end.equals([nil, false])
+
     asserts "that a template's constants resolve to the app's, not rabl's internal ones" do
       Object.const_set(:Settings, Module.new { def self.api; 'v2'; end })
       Object.const_set(:EMPTY_OPTIONS, :app)
@@ -102,7 +108,7 @@ context "Rabl::Engine" do
       app = "module Settings; def self.api; 'v2'; end; end; EMPTY_OPTIONS = :app; SETTING_TYPES = :app"
       ["#{app}; require 'rabl'", "require 'rabl'; #{app}"].map do |code|
         script = "#{code}; Item = Struct.new(:name); print Rabl::Engine.new(%(object @item\\nattribute :name\\nnode(:api) { Settings.api }), :format => 'json').apply(nil, :object => Item.new('a')).render"
-        IO.popen([RbConfig.ruby, '-I', File.expand_path('../../lib', __FILE__), '-e', script, { :err => [:child, :out] }], &:read)
+        IO.popen([RbConfig.ruby, '-I', File.expand_path('../../lib', __FILE__), '-e', script], &:read)
       end
     end.equals ['{"item":{"name":"a","api":"v2"}}', '{"item":{"name":"a","api":"v2"}}']
 
