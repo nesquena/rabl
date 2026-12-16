@@ -69,6 +69,13 @@ context "Rabl::Engine" do
       engine.apply(nil, :object => user).render
     end.equals(:kind => 'b')
 
+    asserts "that apply and render allocate settings lists only for the kinds declared" do
+      user = User.new(:name => 'leo')
+      engine = Rabl::Engine.new("object @user\nattribute :name\nchild(:hobbies) { attribute :name }", :format => 'hash')
+      engine.apply(nil, :object => user).render
+      engine.instance_variable_get(:@_settings).keys
+    end.equals([:attributes, :child])
+
     asserts "that a kind of setting the template doesn't declare reads as an empty list and takes additions" do
       engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
       engine.apply(nil, :object => User.new(:name => 'leo'))
