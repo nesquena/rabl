@@ -13,7 +13,23 @@ module Rabl
       :child      => :data,
       :glue       => :data,
       :extends    => :file
-    } unless const_defined?(:SETTING_TYPES)
+    } unless const_defined?(:SETTING_TYPES, false)
+
+    # Internal to rabl. They live here rather than in Engine because a template's code is compiled
+    # inside Engine, where a constant would hide an app's own of the same name (such as Settings).
+
+    # Shared by attributes declared without options; read-only
+    EMPTY_OPTIONS = {}.freeze unless const_defined?(:EMPTY_OPTIONS, false)
+
+    # An engine's settings, a list per kind (SETTING_TYPES). A kind's list is created when it is
+    # first read or added to, so a template uses only the lists it needs (compile_settings checks
+    # has_key?, so rabl creates none it doesn't fill), while code outside rabl that reads or appends
+    # to @_settings[:extends] and the like still gets a list. Other keys behave as in a Hash.
+    class Settings < Hash
+      def default(*key)
+        key.size == 1 && SETTING_TYPES.key?(key[0]) ? (self[key[0]] = []) : super
+      end
+    end
 
     # Constructs a new rabl hash based on given object and options
     # options = { :format => "json", :root => true, :child_root => true,

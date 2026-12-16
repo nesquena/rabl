@@ -60,6 +60,71 @@ context "Rabl::Engine" do
       end
       template.render(obj)
     end.equals "{\"foo\":\"bar-baz\"}"
+
+    asserts "that settings from an earlier apply don't carry over" do
+      user = User.new(:name => 'leo')
+      engine = Rabl::Engine.new("object @user\nattribute :name\nnode(:kind) { 'a' }", :format => 'hash')
+      engine.apply(nil, :object => user)
+      engine.source = "object @user\nnode(:kind) { 'b' }"
+      engine.apply(nil, :object => user).render
+    end.equals(:kind => 'b')
+
+    asserts "that a kind of setting the template doesn't declare reads as an empty list and takes additions" do
+      engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
+      engine.apply(nil, :object => User.new(:name => 'leo'))
+      settings = engine.instance_variable_get(:@_settings)
+      read = [settings[:child], settings[:glue], settings[:extends]]
+      settings[:node] << { :name => :kind, :options => {}, :block => lambda { |u| 'a' } }
+      [read, engine.render]
+    end.equals([[[], [], []], { :name => 'leo', :kind => 'a' }])
+
+    asserts "that other keys in the settings behave as in a Hash and outlast apply" do
+      engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
+      settings = engine.instance_variable_get(:@_settings)
+      settings[:custom] = :kept
+      engine.apply(nil, :object => User.new(:name => 'leo'))
+      [settings[:custom], settings[:other]]
+    end.equals([:kept, nil])
+
+    asserts "that the settings' default without a key behaves as in a Hash" do
+      settings = Rabl::Engine.new("object @user", :format => 'hash').instance_variable_get(:@_settings)
+      settings.default_proc = lambda { |hash, key| hash[key] = :made }
+      [settings.default, settings.key?(nil)]
+    end.equals([nil, false])
+
+    asserts "that a template's constants resolve to the app's, not rabl's internal ones" do
+      Object.const_set(:Settings, Module.new { def self.api; 'v2'; end })
+      Object.const_set(:EMPTY_OPTIONS, :app)
+      begin
+        engine = Rabl::Engine.new("object @user\nnode(:api) { Settings.api }\nnode(:empty) { EMPTY_OPTIONS }", :format => 'hash')
+        engine.apply(nil, :object => User.new(:name => 'leo')).render
+      ensure
+        Object.send(:remove_const, :Settings)
+        Object.send(:remove_const, :EMPTY_OPTIONS)
+      end
+    end.equals(:api => 'v2', :empty => :app)
+
+    asserts "that rabl loads and renders alongside an app's own Settings, EMPTY_OPTIONS and SETTING_TYPES, defined before or after rabl" do
+      app = "module Settings; def self.api; 'v2'; end; end; EMPTY_OPTIONS = :app; SETTING_TYPES = :app"
+      ["#{app}; require 'rabl'", "require 'rabl'; #{app}"].map do |code|
+        script = "#{code}; Item = Struct.new(:name); print Rabl::Engine.new(%(object @item\\nattribute :name\\nnode(:api) { Settings.api }), :format => 'json').apply(nil, :object => Item.new('a')).render"
+        IO.popen([RbConfig.ruby, '-I', File.expand_path('../../lib', __FILE__), '-e', script], &:read)
+      end
+    end.equals ['{"item":{"name":"a","api":"v2"}}', '{"item":{"name":"a","api":"v2"}}']
+
+    asserts "that an engine whose settings are a plain Hash, as when loaded from an earlier version's dump, renders" do
+      engine = Rabl::Engine.new("object @user\nattribute :name\nnode(:kind) { 'a' }", :format => 'hash')
+      engine.instance_variable_set(:@_settings, {})
+      engine.apply(nil, :object => User.new(:name => 'leo')).render
+    end.equals(:name => 'leo', :kind => 'a')
+
+    asserts "that an engine can be marshalled before and after apply" do
+      engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
+      before = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
+      engine.apply(nil, :object => User.new(:name => 'leo'))
+      after = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
+      [before, after[:attributes].map { |a| a[:name] }]
+    end.equals([{}, [:name]])
   end
 
   context "#request_format" do
@@ -775,6 +840,13 @@ context "Rabl::Engine" do
           node(:foo) { glue(:city); 1 }
         }, :glue)
       end.equals { [rabl("object @user\nnode(:foo) { 1 }").render(node_scope), 1] }
+
+      asserts "that attribute inside a node of a collection that declares none adds it for the later items" do
+        render_capturing_warnings(%{
+          collection @users
+          node(:n) { |u| attribute :name; 1 }
+        }, :attribute)
+      end.equals ["[{\"user\":{\"n\":1}},{\"user\":{\"name\":\"b\",\"n\":1}}]", 2]
 
       asserts "that node inside a node warns and renders as before" do
         render_capturing_warnings(%{
