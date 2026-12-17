@@ -21,6 +21,9 @@ module Rabl
     # Shared by attributes declared without options; read-only
     EMPTY_OPTIONS = {}.freeze unless const_defined?(:EMPTY_OPTIONS, false)
 
+    # Not copied from the context scope; read-only
+    UNCOPIED_CONTEXT_VARIABLES = [:@assigns, :@helpers].freeze unless const_defined?(:UNCOPIED_CONTEXT_VARIABLES, false)
+
     # An engine's settings, a list per kind (SETTING_TYPES). A kind's list is created when it is
     # first read or added to, so a template uses only the lists it needs (compile_settings checks
     # has_key?, so rabl creates none it doesn't fill), while code outside rabl that reads or appends

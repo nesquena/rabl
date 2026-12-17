@@ -614,8 +614,9 @@ module Rabl
       end
 
       def copy_instance_variables_from(object, exclude = []) #:nodoc:
-        vars = object.instance_variables - exclude
-        vars.each { |name| instance_variable_set(name, object.instance_variable_get(name)) }
+        object.instance_variables.each do |name|
+          instance_variable_set(name, object.instance_variable_get(name)) unless exclude.include?(name)
+        end
       end
 
       # Drops each kind's list (Settings creates it again when needed); other keys are kept
@@ -623,9 +624,9 @@ module Rabl
         Builder::SETTING_TYPES.each_key { |type| @_settings.delete(type) }
       end
 
-      # ||= for a plain Hash, as in an engine loaded from an earlier version's Marshal dump
+      # fetch, not [], to skip Settings#default; also works on a plain Hash from an earlier Marshal dump
       def add_setting(type, setting)
-        (@_settings[type] ||= []) << setting
+        (@_settings.fetch(type) { @_settings[type] = [] }) << setting
       end
 
       # Resets the options parsed from a rabl template.
@@ -661,7 +662,7 @@ module Rabl
         @_context_scope = context_scope
         @_locals        = locals || {}
 
-        copy_instance_variables_from(context_scope, [:@assigns, :@helpers])
+        copy_instance_variables_from(context_scope, Builder::UNCOPIED_CONTEXT_VARIABLES)
 
         @_options[:format] ||= request_format
 
@@ -672,7 +673,8 @@ module Rabl
       end
 
       def set_locals(locals)
-        locals.merge!(locals.delete(:locals) || {})
+        nested = locals.delete(:locals)
+        locals.merge!(nested) if nested
         locals.each { |key, value| instance_variable_set(:"@#{key}", value) }
       end
 
