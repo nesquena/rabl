@@ -21,7 +21,7 @@ module Rabl
     # Shared by attributes declared without options; read-only
     EMPTY_OPTIONS = {}.freeze unless const_defined?(:EMPTY_OPTIONS, false)
 
-    # The context scope's instance variables an engine doesn't copy; read-only
+    # Not copied from the context scope; read-only
     UNCOPIED_CONTEXT_VARIABLES = [:@assigns, :@helpers].freeze unless const_defined?(:UNCOPIED_CONTEXT_VARIABLES, false)
 
     # An engine's settings, a list per kind (SETTING_TYPES). A kind's list is created when it is
