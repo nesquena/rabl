@@ -557,6 +557,13 @@ node(:formatted_body) { |post| simple_format(post.body) }
 
 There should be no problem fetching the appropriate data to construct a response.
 
+If a class or module of your app has the same name as one of RABL's, such as `Configuration`, `Engine` or `Builder`, the
+template uses RABL's. Put `::` in front to use yours:
+
+```ruby
+node(:theme) { ::Configuration.theme }
+```
+
 ### Deep Nesting ###
 
 In APIs, you can often need to construct 2nd or 3rd level nodes. Let's suppose we have a 'quiz' model that has many 'questions'
