@@ -1522,11 +1522,29 @@ context "Rabl::Engine" do
       [json_out, frozen_json_out, dump_out, frozen_dump_out, json_opts, dump_opts]
     end.equals(['{"user":{"name":"leo"}}', '{"user":{"name":"leo"}}', { :name => "leo" }, { :name => "leo" }, {}, {}])
 
-    asserts "that to_json honours :root in a HashWithIndifferentAccess" do
-      options = ActiveSupport::HashWithIndifferentAccess.new(:root => false)
-      Rabl::Engine.new("object @user\nattribute :name", :format => "json").
-        apply(Object.new, :object => User.new(:name => "leo")).to_json(options)
-    end.equals('{"name":"leo"}')
+    asserts "that to_json and to_dumpable honour the options in a HashWithIndifferentAccess" do
+      indifferent = lambda { |options| ActiveSupport::HashWithIndifferentAccess.new(options) }
+      scope = Object.new
+      scope.instance_variable_set(:@users, [User.new(:name => "leo")])
+      json = Rabl::Engine.new("object @user\nattribute :name", :format => "json").
+        apply(Object.new, :object => User.new(:name => "leo")).to_json(indifferent.call(:root => false))
+      dump = Rabl::Engine.new("object false\nchild(@users => :kids) { attribute :name }", :format => "hash").
+        apply(scope, {}).to_dumpable(indifferent.call(:child_root => false))
+      [json, dump]
+    end.equals(['{"name":"leo"}', { :kids => [{ :name => "leo" }] }])
+
+    asserts "that extends uses its :view_path, also one that is the hash's default" do
+      FileUtils.mkdir_p(tmp_path + "sub")
+      File.write(tmp_path + "base.json.rabl", "node(:from) { 'engine' }")
+      File.write(tmp_path + "sub/base.json.rabl", "node(:from) { 'option' }")
+      sub = (tmp_path + "sub").to_s
+      [{}, { :view_path => sub }, Hash.new { |_, key| sub if key == :view_path }].map do |options|
+        scope = Object.new
+        scope.instance_variable_set(:@opts, options)
+        Rabl::Engine.new("object false\nextends 'base', @opts", :format => "hash", :view_path => tmp_path.to_s).
+          render(scope)[:from]
+      end
+    end.equals(%w(engine option option))
 
     teardown { FileUtils.rm_rf(@tmp_path) if @tmp_path }
   end
