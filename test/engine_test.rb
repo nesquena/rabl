@@ -6,6 +6,7 @@ require 'stringio'
 require 'pathname'
 require 'tmpdir'
 require File.expand_path('../teststrap', __FILE__)
+require 'active_support/hash_with_indifferent_access'
 require 'rabl/template'
 require File.expand_path('../models/ormless', __FILE__)
 
@@ -1520,6 +1521,12 @@ context "Rabl::Engine" do
       frozen_dump_out = engine.to_dumpable({}.freeze)
       [json_out, frozen_json_out, dump_out, frozen_dump_out, json_opts, dump_opts]
     end.equals(['{"user":{"name":"leo"}}', '{"user":{"name":"leo"}}', { :name => "leo" }, { :name => "leo" }, {}, {}])
+
+    asserts "that to_json honours :root in a HashWithIndifferentAccess" do
+      options = ActiveSupport::HashWithIndifferentAccess.new(:root => false)
+      Rabl::Engine.new("object @user\nattribute :name", :format => "json").
+        apply(Object.new, :object => User.new(:name => "leo")).to_json(options)
+    end.equals('{"name":"leo"}')
 
     teardown { FileUtils.rm_rf(@tmp_path) if @tmp_path }
   end

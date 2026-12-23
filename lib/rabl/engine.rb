@@ -202,7 +202,7 @@ module Rabl
     end
 
     def to_dumpable(options = {})
-      options = { :child_root => Rabl.configuration.include_child_root }.merge!(options)
+      options = options.reverse_merge(:child_root => Rabl.configuration.include_child_root)
 
       result = to_hash(options)
       result = { collection_root_name => result } if collection_root_name
@@ -212,7 +212,7 @@ module Rabl
     # Returns a json representation of the data object
     # to_json(:root => true)
     def to_json(options = {})
-      options = { :root => Rabl.configuration.include_json_root }.merge!(options)
+      options = options.reverse_merge(:root => Rabl.configuration.include_json_root)
       result = to_dumpable(options)
       rabl_wrap_json_callback(format_json(result))
     end
