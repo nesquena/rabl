@@ -8,6 +8,7 @@
 
 ### Fixes
 
+* Fix `Rabl::Tracker` truncating hyphenated or uppercase template names in `extends` and `partial` calls, which caused Rails template cache digests to miss those dependencies. Digests of templates naming such partials change once, so their cached output is rebuilt once after upgrading (@nesquena)
 * Fix `partial`, `extends`, `Engine#to_json`, and `Engine#to_dumpable` mutating the caller's options hash in place: reusing one options hash across `partial` calls no longer raises `ArgumentError`, and passing a frozen options hash no longer raises `FrozenError` (@nesquena)
 * Fix rendering in an app that defines a top-level `SETTING_TYPES` constant before loading rabl: rabl then skipped defining its own, so templates raised `TypeError` or rendered without some of their settings (@nesquena)
 
