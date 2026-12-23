@@ -202,7 +202,7 @@ module Rabl
     end
 
     def to_dumpable(options = {})
-      options.reverse_merge!({ :child_root => Rabl.configuration.include_child_root })
+      options = { :child_root => Rabl.configuration.include_child_root }.merge!(options)
 
       result = to_hash(options)
       result = { collection_root_name => result } if collection_root_name
@@ -212,7 +212,7 @@ module Rabl
     # Returns a json representation of the data object
     # to_json(:root => true)
     def to_json(options = {})
-      options.reverse_merge!({ :root => Rabl.configuration.include_json_root })
+      options = { :root => Rabl.configuration.include_json_root }.merge!(options)
       result = to_dumpable(options)
       rabl_wrap_json_callback(format_json(result))
     end
@@ -422,7 +422,7 @@ module Rabl
     def extends(file, options = {}, &block)
       return if warn_if_rendering(:extends)
 
-      options.reverse_merge!({ :view_path => options[:view_path] || view_path })
+      options = options.merge(:view_path => view_path) unless options.key?(:view_path)
 
       add_setting(:extends, { :file => file, :options => options, :block => block })
     end

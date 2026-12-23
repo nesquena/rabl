@@ -767,6 +767,19 @@ context "Rabl::Partials" do
       engine.render(Object.new)
     end.equals({ :sub => nil })
 
+    asserts("Engine#partial does not mutate a reused or frozen options hash") do
+      File.write(tmp_path + "item.json.rabl", "attribute :name\n")
+      user = User.new(:name => "leo")
+      opts = { :object => user }
+      frozen_opts = { :object => user }.freeze
+      scope = Object.new
+      scope.instance_variable_set(:@opts, opts)
+      scope.instance_variable_set(:@frozen_opts, frozen_opts)
+      tpl = 'object false; node(:pair) { [partial("item", @opts), partial("item", @opts), partial("item", @frozen_opts)] }'
+      rendered = Rabl::Engine.new(tpl, :format => "hash", :view_path => tmp_path.to_s).render(scope)
+      [rendered, opts.keys, opts[:object].equal?(user)]
+    end.equals([{ :pair => [{ :name => "leo" }, { :name => "leo" }, { :name => "leo" }] }, [:object], true])
+
     teardown { FileUtils.rm_rf(@tmp_path) if @tmp_path }
   end
 end # Rabl::Partials

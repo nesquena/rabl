@@ -1491,4 +1491,36 @@ context "Rabl::Engine" do
       Rabl.reset_configuration!
     end
   end
+
+  context "caller options hash preservation" do
+    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+
+    asserts "that extends does not mutate a reused or frozen options hash" do
+      File.write(tmp_path + "base.json.rabl", "attribute :name\nnode(:tag) { locals[:tag] }\n")
+      opts = { :locals => { :tag => "a" } }
+      frozen_opts = { :locals => { :tag => "b" } }.freeze
+      scope = Object.new
+      scope.instance_variable_set(:@opts, opts)
+      scope.instance_variable_set(:@frozen_opts, frozen_opts)
+      first = Rabl::Engine.new('object @user; extends("base", @opts)', :format => "hash", :view_path => tmp_path.to_s).
+        apply(scope, :object => User.new(:name => "leo")).render
+      second = Rabl::Engine.new('object @user; extends("base", @frozen_opts)', :format => "hash", :view_path => tmp_path.to_s).
+        apply(scope, :object => User.new(:name => "leo")).render
+      [first, second, opts]
+    end.equals([{ :name => "leo", :tag => "a" }, { :name => "leo", :tag => "b" }, { :locals => { :tag => "a" } }])
+
+    asserts "that to_json and to_dumpable do not mutate a caller's options hash or fail on a frozen one" do
+      engine = Rabl::Engine.new("object @user\nattribute :name", :format => "json").
+        apply(Object.new, :object => User.new(:name => "leo"))
+      json_opts = {}
+      dump_opts = {}
+      json_out = engine.to_json(json_opts)
+      frozen_json_out = engine.to_json({}.freeze)
+      dump_out = engine.to_dumpable(dump_opts)
+      frozen_dump_out = engine.to_dumpable({}.freeze)
+      [json_out, frozen_json_out, dump_out, frozen_dump_out, json_opts, dump_opts]
+    end.equals(['{"user":{"name":"leo"}}', '{"user":{"name":"leo"}}', { :name => "leo" }, { :name => "leo" }, {}, {}])
+
+    teardown { FileUtils.rm_rf(@tmp_path) if @tmp_path }
+  end
 end
