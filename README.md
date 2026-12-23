@@ -327,7 +327,7 @@ attributes :foo, :bar, :if => lambda { |m| m.condition? }
 Named and aliased attributes can not be combined on the same line. This currently does not work:
 
 ```ruby
-attributes :foo, :bar => :baz # throws exception
+attributes :foo, :bar => :baz # silently ignores :bar => :baz
 ```
 
 in such cases, you need to specify attributes twice.
@@ -667,8 +667,8 @@ Rabl::Renderer.new('posts/show', @post, :view_path => 'app/views', :format => 'h
 You can also pass in other instance variables to be used in your template as:
 
 ```ruby
-Rabl::Renderer.new('posts/show', @post, :locals => { :custom_title => "Hello world!" })
-````
+Rabl::Renderer.new('posts/show', @post, :locals => { :custom_title => "Hello world!" }).render
+```
 
 Then, in your template, you can use `locals[:custom_title]` as:
 
