@@ -125,6 +125,16 @@ context "Rabl::Engine" do
       engine.apply(nil, :object => User.new(:name => 'leo')).render
     end.equals(:name => 'leo', :kind => 'a')
 
+    asserts "that @assigns and @helpers are not copied from the context scope while other instance variables are" do
+      scope = Object.new
+      scope.instance_variable_set(:@assigns, :from_scope)
+      scope.instance_variable_set(:@helpers, :from_scope)
+      scope.instance_variable_set(:@greeting, 'hello')
+      engine = Rabl::Engine.new("object false\nnode(:greeting) { @greeting }", :format => 'hash')
+      rendered = engine.apply(scope, {}).render
+      [rendered, engine.instance_variable_defined?(:@assigns), engine.instance_variable_defined?(:@helpers)]
+    end.equals([{ :greeting => 'hello' }, false, false])
+
     asserts "that an engine can be marshalled before and after apply" do
       engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'hash')
       before = Marshal.load(Marshal.dump(engine)).instance_variable_get(:@_settings)
