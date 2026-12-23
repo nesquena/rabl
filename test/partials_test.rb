@@ -69,8 +69,18 @@ class TestLookupContext
 end
 
 context "Rabl::Partials" do
+  helper(:mktmpdir) do
+    dir = Pathname.new(Dir.mktmpdir)
+    (@tmp_dirs ||= []) << dir
+    dir
+  end
+
+  teardown do
+    @tmp_dirs.each { |dir| FileUtils.rm_rf(dir) } if defined?(@tmp_dirs) && @tmp_dirs
+  end
+
   context "fetch_source with json" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
     setup do
       ::Sinatra = stub(Class.new)
@@ -91,7 +101,7 @@ context "Rabl::Partials" do
   end
 
   context "fetch_source with rabl" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
     setup do
       ::Sinatra = stub(Class.new)
@@ -107,7 +117,7 @@ context "Rabl::Partials" do
   end
 
   context "fetch_source with view_path" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
     setup do
       ::Sinatra = stub(Class.new)
@@ -126,8 +136,8 @@ context "Rabl::Partials" do
   end
 
   context "fetch_source outside Rails" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
-    helper(:other_path) { @other_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
+    helper(:other_path) { @other_path ||= mktmpdir }
     helper(:write) do |path, name|
       File.open(path + "#{name}.rabl", "w") { |f| f.puts "object false", "node(:from) { #{name.inspect} }" }
     end
@@ -217,7 +227,7 @@ context "Rabl::Partials" do
 
     asserts("templates nested in an XML rendering, in a child and in an extended template") do
       [%w(inner.xml inner.json), %w(inner.xml inner)].map do |names|
-        path = Pathname.new(Dir.mktmpdir)
+        path = mktmpdir
         names.each { |name| write path, name }
         File.open(path + "outer.rabl", "w") { |f| f.puts "object @user", "child(@user => :pal) { extends 'inner' }", "extends 'middle'" }
         File.open(path + "middle.rabl", "w") { |f| f.puts "extends 'inner'" }
@@ -235,7 +245,7 @@ context "Rabl::Partials" do
   end
 
   context "fetch source using configured view paths" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
     setup do
       Rabl.configure do |config|
@@ -261,7 +271,7 @@ context "Rabl::Partials" do
   end
 
   context "partial_as_engine using configured view paths" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
     setup do
       File.open(tmp_path + "_test.rabl", "w")
@@ -282,7 +292,7 @@ context "Rabl::Partials" do
 
   context "fetch source with custom scope" do
     context "when Padrino is defined" do
-      helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+      helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
       setup do
         ::Padrino = stub(Class.new)
@@ -306,7 +316,7 @@ context "Rabl::Partials" do
     end
 
     context "when Sinatra is defined" do
-      helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+      helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
       setup do
         ::Sinatra = stub(Class.new)
@@ -332,7 +342,7 @@ context "Rabl::Partials" do
 
   context "fetch source with Rails" do
     context "and :view_path" do
-      helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+      helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
       setup do
         ::Rails = stub(Class.new)
@@ -370,7 +380,7 @@ context "Rabl::Partials" do
   end # Rails
 
   context "fetch_source with cache_sources" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
     helper(:write) { |name, content| File.open(tmp_path + name, "w") { |f| f.puts content } }
 
     # A Rails view for a request in the given format with the given lookup details
@@ -474,7 +484,7 @@ context "Rabl::Partials" do
 
       asserts("each set of view paths gets its own template") do
         Rabl.reset_source_cache!
-        other_path = Pathname.new(Dir.mktmpdir)
+        other_path = mktmpdir
         File.open(other_path + "other.json.rabl", "w") { |f| f.puts "other" }
         write "other.json.rabl", "default"
         [rails_partial(:json, {}, [tmp_path.to_s]).fetch_source("other")[0], rails_partial(:json, {}, [other_path.to_s]).fetch_source("other")[0]]
@@ -482,7 +492,7 @@ context "Rabl::Partials" do
 
       asserts("a resolver without a name is looked up each time, without growing the cache") do
         Rabl.reset_source_cache!
-        other_path = Pathname.new(Dir.mktmpdir)
+        other_path = mktmpdir
         File.open(other_path + "other.json.rabl", "w") { |f| f.puts "other" }
         write "other.json.rabl", "default"
         sources = [tmp_path, other_path, tmp_path, other_path].map do |path|
@@ -509,7 +519,7 @@ context "Rabl::Partials" do
 
       asserts("frozen lists of view paths are named once each, and apart") do
         Rabl.reset_source_cache!
-        other_path = Pathname.new(Dir.mktmpdir)
+        other_path = mktmpdir
         File.open(other_path + "other.json.rabl", "w") { |f| f.puts "other" }
         write "other.json.rabl", "default"
         resolvers = [TestPathResolver.new(tmp_path.to_s), TestPathResolver.new(other_path.to_s)]
@@ -540,7 +550,7 @@ context "Rabl::Partials" do
       asserts("a template Rails can't find is looked up in the request's format and locale") do
         Rabl.reset_source_cache!
         I18n.available_locales = [:en, :fr]
-        other_path = Pathname.new(Dir.mktmpdir)
+        other_path = mktmpdir
         %w(json xml fr.json).each { |details| File.open(other_path + "extra.#{details}.rabl", "w") { |f| f.puts details } }
         # a request format Rails doesn't know (an unknown Accept header) is nil, and rabl renders json
         [[:json, :en], [:xml, :en], [:json, :fr], [nil, :en]].map do |format, locale|
@@ -552,7 +562,7 @@ context "Rabl::Partials" do
 
       asserts("a template Rails can't find is looked up in the lookup context's locale, which the cache key holds") do
         I18n.available_locales = [:en, :fr]
-        other_path = Pathname.new(Dir.mktmpdir)
+        other_path = mktmpdir
         %w(json fr.json).each { |details| File.open(other_path + "extra.#{details}.rabl", "w") { |f| f.puts details } }
         # I18n's locale differs from the lookup context's, as outside a controller action
         [[:en, :fr], [:fr, :en]].flat_map do |i18n_locale, context_locale|
@@ -614,7 +624,7 @@ context "Rabl::Partials" do
       asserts("each app gets the template in its own views") do
         Rabl.reset_source_cache!
         %w(main admin).map do |app|
-          views = Pathname.new(Dir.mktmpdir)
+          views = mktmpdir
           File.open(views + "test.json.rabl", "w") { |f| f.puts app }
           partial = TestPartial.new
           scope = Object.new
@@ -631,7 +641,7 @@ context "Rabl::Partials" do
 
   # A template a collection uses for each item (extends, partial) is read once per render
   context "the sources a render reads" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
     helper(:write) { |name, *lines| File.open(tmp_path + name, "w") { |f| f.puts lines } }
     helper(:users) { [User.new, User.new, User.new] }
     # the collection as a Hash, so the template's values can be compared directly
@@ -725,7 +735,7 @@ context "Rabl::Partials" do
     end.equals "loc"
 
     asserts("a view path the template changes in place after a partial uses it keeps its own source") do
-      other = Pathname.new(Dir.mktmpdir)
+      other = mktmpdir
       File.open(other + "item.rabl", "w") { |f| f.puts "object false", %(node(:which) { "other" }) }
       write "item.rabl", "object false", %(node(:which) { "item" })
       (1..9).each { |i| write "f#{i}.rabl", "object false", %(node(:which) { "f#{i}" }) }
@@ -750,7 +760,7 @@ context "Rabl::Partials" do
   end
 
   context "partial error handling and nil object" do
-    helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+    helper(:tmp_path) { @tmp_path ||= mktmpdir }
 
     asserts("partial_as_engine raises ArgumentError when :object is omitted") do
       TestPartial.new.partial_as_engine("users/show")
@@ -779,7 +789,5 @@ context "Rabl::Partials" do
       rendered = Rabl::Engine.new(tpl, :format => "hash", :view_path => tmp_path.to_s).render(scope)
       [rendered, opts.keys, opts[:object].equal?(user)]
     end.equals([{ :pair => [{ :name => "leo" }, { :name => "leo" }, { :name => "leo" }] }, [:object], true])
-
-    teardown { FileUtils.rm_rf(@tmp_path) if @tmp_path }
   end
 end # Rabl::Partials

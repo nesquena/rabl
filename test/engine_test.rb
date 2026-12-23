@@ -915,6 +915,7 @@ context "Rabl::Engine" do
     end.equals %q{[{"hobbies":[{"hobby":{"name":"a&amp;b"}}]}]}
 
     teardown do
+      FileUtils.rm_rf(@tmp_path) if defined?(@tmp_path) && @tmp_path
       Rabl.reset_configuration!
     end
   end
@@ -956,6 +957,7 @@ context "Rabl::Engine" do
     end.equals [{ :name => "&lt;b&gt;" }, "{\"post\":{\"name\":\"&lt;b&gt;\"}}"]
 
     teardown do
+      FileUtils.rm_rf(@tmp_path) if defined?(@tmp_path) && @tmp_path
       Rabl.reset_configuration!
     end
   end
@@ -1341,6 +1343,8 @@ context "Rabl::Engine" do
         scope.instance_variable_set :@other, User.new(:name => 'max', :age => 40)
         JSON.parse(template.render(scope))
       end.equals JSON.parse("{\"name\":\"leo\",\"age\":40}")
+
+      teardown { FileUtils.rm_rf(@tmp_path) if defined?(@tmp_path) && @tmp_path }
     end
 
     teardown do
@@ -1532,6 +1536,15 @@ context "Rabl::Engine" do
         apply(scope, {}).to_dumpable(indifferent.call(:child_root => false))
       [json, dump]
     end.equals(['{"name":"leo"}', { :kids => [{ :name => "leo" }] }])
+
+    asserts "that to_dumpable honours :child_root in a plain Hash" do
+      scope = Object.new
+      scope.instance_variable_set(:@users, [User.new(:name => "leo")])
+      opts = { :child_root => false }
+      dump = Rabl::Engine.new("object false\nchild(@users => :kids) { attribute :name }", :format => "hash").
+        apply(scope, {}).to_dumpable(opts)
+      [dump, opts]
+    end.equals([{ :kids => [{ :name => "leo" }] }, { :child_root => false }])
 
     asserts "that extends uses its :view_path, also one that is the hash's default" do
       FileUtils.mkdir_p(tmp_path + "sub")
