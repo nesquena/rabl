@@ -7,6 +7,7 @@ require File.expand_path('../teststrap', __FILE__)
 
 context "Rabl::Renderer" do
   helper(:tmp_path) { @tmp_path ||= Pathname.new(Dir.mktmpdir) }
+  teardown { FileUtils.rm_rf(@tmp_path) if defined?(@tmp_path) && @tmp_path }
   # context_scope 'users', [@user]
   helper(:context_scope) { |name, value|
     scope = Object.new
