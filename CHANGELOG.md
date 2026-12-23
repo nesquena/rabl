@@ -8,6 +8,8 @@
 
 ### Fixes
 
+* Under Rails, editing a partial whose name has a hyphen or a capital letter (`extends "posts/user-card"` with a `_user-card` file) now changes the template digest in rabl's cache keys. rabl cut such a name short when it looked for a template's dependencies, so cached output stayed stale after the edit. The digests of templates that name such partials change once, so their cached output is rebuilt once after upgrading (@nesquena)
+* `partial`, `extends`, `Engine#to_json` and `Engine#to_dumpable` no longer change the options hash they are given: passing the same hash to `partial` twice raised `ArgumentError`, and a frozen hash raised `FrozenError` (@nesquena)
 * Fix rendering in an app that defines a top-level `SETTING_TYPES` constant before loading rabl: rabl then skipped defining its own, so templates raised `TypeError` or rendered without some of their settings (@nesquena)
 
 ### Other changes

@@ -6,17 +6,17 @@ module Rabl
     # Matches:
     #   extends "categories/show"
     EXTENDS_DEPENDENCY = /
-      extends\s*              # extends, followed by optional whitespace
-      \(?                     # start an optional parenthesis for the extends call
-      \s*["']([0-9a-z_\/\.]+) # the template name itself
+      extends\s*                   # extends, followed by optional whitespace
+      \(?                          # start an optional parenthesis for the extends call
+      \s*["']([0-9a-zA-Z_\/\.\-]+) # the template name itself
     /x
 
     # Matches:
     #   partial "categories/show"
     PARTIAL_DEPENDENCY = /
-      partial\s*              # partial, followed by optional whitespace
-      \(?                     # start an optional parenthesis for the partial call
-      \s*["']([0-9a-z_\/\.]+) # the template name itself
+      partial\s*                   # partial, followed by optional whitespace
+      \(?                          # start an optional parenthesis for the partial call
+      \s*["']([0-9a-zA-Z_\/\.\-]+) # the template name itself
     /x
 
     def self.call(name, template)
