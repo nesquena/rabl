@@ -112,6 +112,22 @@ context "Rabl::Renderer" do
       JSON.parse(renderer.render)
     end.equals JSON.parse("{\"user\":{\"age\":24,\"name\":\"irvine\"}}")
 
+    asserts 'prefers the given view path to the configured view paths' do
+      given, configured = %w[given configured].map do |name|
+        (tmp_path + name).tap do |dir|
+          dir.mkpath
+          File.open(dir + 'test.json.rabl', 'w') { |f| f.puts "object false\nnode(:from) { '#{name}' }" }
+        end
+      end
+      Rabl.configure { |config| config.view_paths = [configured] }
+
+      begin
+        Rabl::Renderer.new('test', nil, :format => 'json', :view_path => given).render
+      ensure
+        Rabl.reset_configuration!
+      end
+    end.equals %q({"from":"given"})
+
     asserts 'handles paths for extends' do
       File.open(tmp_path + "test.json.rabl", "w") do |f|
         f.puts %q{

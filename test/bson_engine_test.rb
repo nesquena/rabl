@@ -34,6 +34,14 @@ context "Rabl::Engine" do
       end.equals "\x12\x00\x00\x00\x03person\x00\x05\x00\x00\x00\x00\x00".split("").sort
     end
 
+    context "#to_bson" do
+      asserts "that it leaves out the root when given :root => false" do
+        engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'bson').
+          apply(Object.new, :object => User.new(:name => 'leo'))
+        BSON::Document.from_bson(BSON::ByteBuffer.new(engine.to_bson(:root => false)))
+      end.equals({ "name" => "leo" })
+    end
+
     context "#collection" do
       asserts "that it sets object to be casted as a simple array" do
         template = rabl %{

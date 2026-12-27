@@ -28,7 +28,7 @@ context "Rabl::MultiBuilder" do
 
     asserts "returns an array" do
       topic.to_a
-    end.is_a?(Array)
+    end.kind_of(Array)
 
     context "with exclude_empty_values_in_collections enabled" do
       setup do

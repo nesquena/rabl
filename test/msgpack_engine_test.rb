@@ -34,6 +34,14 @@ context "Rabl::Engine" do
       end.equals char_split("\x81\xA6person\x80")
     end
 
+    context "#to_msgpack" do
+      asserts "that it leaves out the root when given :root => false" do
+        engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'msgpack').
+          apply(Object.new, :object => User.new(:name => 'leo'))
+        MessagePack.unpack(engine.to_msgpack(:root => false))
+      end.equals({ "name" => "leo" })
+    end
+
     context "#collection" do
       asserts "that it sets object to be casted as a simple array" do
         template = rabl %{
