@@ -16,7 +16,7 @@ context 'Rabl::Configuration' do
     asserts(:enable_json_callbacks).equals false
     asserts(:view_paths).equals []
     asserts(:json_engine).equals { json_engine }
-    asserts(:cache_engine).is_a?(Rabl::CacheEngine)
+    asserts(:cache_engine).kind_of(Rabl::CacheEngine)
     asserts(:replace_nil_values_with_empty_strings).equals false
     asserts(:replace_empty_string_values_with_nil_values).equals false
     asserts(:exclude_nil_values).equals false

@@ -34,6 +34,14 @@ context "Rabl::Engine" do
       end.equals clean_plist("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>person</key>\n\t<dict/>\n</dict>\n</plist>\n").split("").sort
     end
 
+    context "#to_plist" do
+      asserts "that it leaves out the root when given :root => false" do
+        engine = Rabl::Engine.new("object @user\nattribute :name", :format => 'plist').
+          apply(Object.new, :object => User.new(:name => 'leo'))
+        Plist.parse_xml(engine.to_plist(:root => false))
+      end.equals({ "name" => "leo" })
+    end
+
     context "#collection" do
       asserts "that it sets object to be casted as a simple array" do
         template = rabl %{

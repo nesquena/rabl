@@ -378,6 +378,12 @@ context "Rabl::Engine" do
           template.render(scope)
         end.equals "[]"
 
+      asserts "that it renders a nil collection as an empty array" do
+        scope = Object.new
+        scope.instance_variable_set :@users, nil
+        ["collection @users", "collection @users => :people"].map { |source| rabl(source).render(scope) }
+      end.equals ["[]", "{\"people\":[]}"]
+
       asserts "that it sets object to be casted as a simple array" do
         template = rabl %{
           collection @users
@@ -941,6 +947,8 @@ context "Rabl::Engine" do
         config.perform_caching   = true
         config.escape_all_output = true
         config.include_json_root = false
+        # with child roots on, the two renders have different cache keys anyway
+        config.include_child_root = false
         config.cache_engine      = Rabl::CacheEngine.new
       end
       File.open(tmp_path + "cached_post.rabl", "w") { |f| f.puts "object @user\ncache root_object\nattributes :name" }
